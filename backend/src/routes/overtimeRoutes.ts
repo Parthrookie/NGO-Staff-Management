@@ -1,7 +1,6 @@
 import { Router } from "express";
 
 import authMiddleware from "../middleware/authMiddleware.js";
-import roleMiddleware from "../middleware/roleMiddleware.js";
 import validateMiddleware from "../middleware/validateMiddleware.js";
 
 import { overtimeQuerySchema } from "../validators/overtimeValidator.js";

@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 
 import authMiddleware from "../middleware/authMiddleware.js";
@@ -29,8 +30,8 @@ router.use(authMiddleware);
 router.post(
   "/",
   roleMiddleware("ADMIN", "MANAGER"),
-  idempotencyMiddleware,
   validateMiddleware(createShiftSchema),
+  idempotencyMiddleware,
   createShiftController
 );
 
@@ -51,8 +52,8 @@ router.get(
 router.patch(
   "/:id",
   roleMiddleware("ADMIN", "MANAGER"),
-  idempotencyMiddleware,
   validateMiddleware(updateShiftSchema),
+  idempotencyMiddleware,
   updateShiftController
 );
 
@@ -60,10 +61,9 @@ router.patch(
 router.delete(
   "/:id",
   roleMiddleware("ADMIN", "MANAGER"),
+  validateMiddleware(shiftIdSchema),
   idempotencyMiddleware,
   deleteShiftController
 );
-
-
 
 export default router;

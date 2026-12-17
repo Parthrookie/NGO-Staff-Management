@@ -2,7 +2,6 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import dotenv from "dotenv";
 import prisma from "./config/database.js";
 import { env } from "./config/env.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
@@ -14,7 +13,7 @@ import shiftRoutes from "./routes/shiftRoutes.js";
 import attendanceRoutes from "./routes/attendanceRoutes.js";
 import overtimeRoutes from "./routes/overtimeRoutes.js";
 
-dotenv.config();
+
 
 const app = express();
 const PORT = env.port;

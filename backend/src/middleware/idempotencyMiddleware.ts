@@ -32,8 +32,9 @@ const idempotencyMiddleware = async (
       );
     }
 
-    // Authenticated user ID, or IP address for public endpoints.
-    const userId: string = res.locals.user?.id ?? req.ip ?? "anonymous";
+    // Identify the authenticated user or public client.
+    const userId: string =
+      res.locals.user?.id ?? `public:${req.ip ?? "anonymous"}`;
 
     const fingerprint = createFingerprint(req);
 
@@ -47,13 +48,11 @@ const idempotencyMiddleware = async (
     });
 
     if (existing) {
-      // Remove expired keys so they can be reused.
       if (existing.expiresAt <= new Date()) {
         await prisma.idempotencyKey.delete({
           where: { id: existing.id },
         });
       } else {
-        // Same key, different request.
         if (existing.fingerprint !== fingerprint) {
           return next(
             new AppError(
@@ -63,7 +62,6 @@ const idempotencyMiddleware = async (
           );
         }
 
-        // Request is still processing.
         if (existing.status === "PENDING") {
           return next(
             new AppError(
@@ -73,8 +71,10 @@ const idempotencyMiddleware = async (
           );
         }
 
-        // Return the previously saved response.
-        if (existing.status === "COMPLETED" && existing.response) {
+        if (
+          existing.status === "COMPLETED" &&
+          existing.response !== null
+        ) {
           res.setHeader("Idempotency-Replayed", "true");
 
           return res
@@ -84,7 +84,7 @@ const idempotencyMiddleware = async (
       }
     }
 
-    // Create a new pending request.
+    // Atomically claim the idempotency key.
     let record;
 
     try {
@@ -100,7 +100,6 @@ const idempotencyMiddleware = async (
         },
       });
     } catch (error) {
-      // Another simultaneous request may have claimed the same key.
       if ((error as { code?: string }).code === "P2002") {
         return next(
           new AppError(
@@ -113,31 +112,47 @@ const idempotencyMiddleware = async (
       throw error;
     }
 
-    // Save successful JSON responses before sending them.
     const originalJson = res.json.bind(res);
 
     res.json = ((body: unknown) => {
       const statusCode = res.statusCode;
 
-      if (statusCode >= 200 && statusCode < 300) {
-        prisma.idempotencyKey
-          .update({
-            where: { id: record.id },
-            data: {
-              status: "COMPLETED",
-              response: JSON.stringify(body),
-              statusCode,
-            },
-          })
-          .then(() => originalJson(body))
-          .catch((error) => next(error));
-      } else {
-        // Allow unsuccessful requests to be retried.
-        prisma.idempotencyKey
-          .delete({ where: { id: record.id } })
-          .then(() => originalJson(body))
-          .catch((error) => next(error));
-      }
+      // Persist successful responses before sending them.
+      const saveResponse = async () => {
+        try {
+          if (statusCode >= 200 && statusCode < 300) {
+            await prisma.idempotencyKey.update({
+              where: { id: record.id },
+              data: {
+                status: "COMPLETED",
+                response: JSON.stringify(body),
+                statusCode,
+              },
+            });
+          } else {
+            // Failed requests can be retried with the same key.
+            await prisma.idempotencyKey.delete({
+              where: { id: record.id },
+            });
+          }
+
+          return originalJson(body);
+        } catch (error) {
+          // Prevent permanently stuck PENDING records.
+          try {
+            await prisma.idempotencyKey.delete({
+              where: { id: record.id },
+            });
+          } catch {
+            // Cleanup is best-effort.
+          }
+
+          next(error);
+          return res;
+        }
+      };
+
+      void saveResponse();
 
       return res;
     }) as Response["json"];
