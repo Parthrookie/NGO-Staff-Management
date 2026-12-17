@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Staff and administrator accounts
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("STAFF")
+  isActive  Boolean  @default(true)
+
+  shifts     Shift[]
+  attendance Attendance[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+}
+
+// Reusable shift timing templates
+model ShiftTemplate {
+  id           String   @id @default(cuid())
+  name         String
+  startTime    String
+  endTime      String
+  breakMinutes Int      @default(0)
+  isActive     Boolean  @default(true)
+
+  shifts       Shift[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Individual staff shift assignments
+model Shift {
+  id           String   @id @default(cuid())
+  userId       String
+  templateId   String?
+
+  startsAt     DateTime
+  endsAt       DateTime
+  breakMinutes Int      @default(0)
+
+  status       String   @default("SCHEDULED")
+
+  user         User          @relation(fields: [userId], references: [id])
+  template     ShiftTemplate? @relation(fields: [templateId], references: [id])
+  attendance   Attendance?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, startsAt, endsAt])
+  @@index([status])
+}
+
+// Staff attendance records
+model Attendance {
+  id        String   @id @default(cuid())
+  userId    String
+  shiftId   String?  @unique
+
+  clockIn   DateTime
+  clockOut  DateTime?
+
+  notes     String?
+
+  user      User   @relation(fields: [userId], references: [id])
+  shift     Shift? @relation(fields: [shiftId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, clockIn])
+  status String @default("PRESENT")
+}
+
+// Overtime configuration
+model OvertimeRule {
+  id                   String   @id @default(cuid())
+  dailyThresholdMinutes  Int      @default(480)
+  weeklyThresholdMinutes Int      @default(2400)
+  overtimeMultiplier    Float    @default(1.5)
+
+  isActive              Boolean  @default(true)
+  version               Int      @default(1)
+
+  createdAt DateTime @default(now())
+  @@index([isActive])
+}
+
+// Duplicate request protection
+model IdempotencyKey {
+  id          String   @id @default(cuid())
+  key         String
+  userId      String
+  method      String
+  path        String
+  fingerprint String
+  status      String   @default("PENDING")
+  response    String?
+  statusCode  Int?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@unique([userId, key])
+  @@index([expiresAt])
+}
