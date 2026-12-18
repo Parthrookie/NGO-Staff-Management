@@ -1,14 +1,14 @@
 # NGO Staff Shift & Attendance Management System
 
-A secure backend application designed to help non-profit organizations manage staff shift scheduling, attendance tracking, and overtime calculations, particularly for rural education initiatives.
+A full-stack staff management application designed to help non-profit organizations manage staff scheduling, attendance tracking, and overtime calculations, particularly for rural education initiatives.
 
-The system provides RESTful APIs with JWT authentication, role-based access control, request validation, database-level shift conflict prevention, CSRF protection, and idempotency protection against duplicate submissions.
+The system provides a React-based dashboard and a secure REST API with JWT authentication, role-based access control, request validation, shift conflict prevention, CSRF protection, and idempotency protection against duplicate submissions.
 
 ---
 
 ## 1. Project Overview
 
-The application helps NGOs organize staff schedules, monitor attendance, and calculate overtime efficiently.
+The application helps NGOs organize staff schedules, monitor attendance, and calculate overtime efficiently through a centralized management platform.
 
 ### Main Objectives
 
@@ -19,14 +19,23 @@ The application helps NGOs organize staff schedules, monitor attendance, and cal
 - Track attendance history.
 - Calculate daily and weekly overtime.
 - Export monthly attendance reports in CSV format.
+- Provide role-specific dashboards.
 - Protect write operations against CSRF attacks and duplicate submissions.
 
 ## 2. Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Node.js | JavaScript runtime |
+| React.js | Frontend library |
 | TypeScript | Type-safe development |
+| Vite | Frontend build tool |
+| Tailwind CSS | UI styling |
+| React Router | Client-side routing |
+| Axios | API communication |
+| GSAP | UI animations |
+| Motion | Interactive UI animations |
+| Lucide React | Icons |
+| Node.js | Backend runtime |
 | Express.js | REST API framework |
 | SQLite | Relational database |
 | Prisma ORM | Database management |
@@ -36,7 +45,6 @@ The application helps NGOs organize staff schedules, monitor attendance, and cal
 | Jest | Unit testing |
 | Supertest | API testing library |
 | Helmet | HTTP security headers |
-| Cookie-parser | Cookie handling |
 
 ## 3. Repository Structure
 
@@ -62,11 +70,32 @@ NGO-Staff-Management/
 │   ├── tests/
 │   ├── screenshots/
 │   ├── .env.example
-│   ├── jest.config.cjs
 │   ├── package.json
-│   ├── prisma.config.ts
-│   ├── tsconfig.json
-│   └── tsconfig.test.json
+│   └── tsconfig.json
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── animations/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── layouts/
+│   │   ├── pages/
+│   │   │   ├── attendance/
+│   │   │   ├── auth/
+│   │   │   ├── dashboard/
+│   │   │   ├── overtime/
+│   │   │   ├── shifts/
+│   │   │   └── staff/
+│   │   ├── services/
+│   │   ├── types/
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   │
+│   ├── .gitignore
+│   ├── package.json
+│   └── vite.config.ts
 │
 ├── docs/
 │   └── ngo_staff_management_er_diagram.png
@@ -89,23 +118,25 @@ NGO-Staff-Management/
 git clone https://github.com/Parthrookie/NGO-Staff-Management.git
 ```
 
+### Step 2: Backend Setup
+
 Navigate to the backend directory:
 
 ```bash
 cd NGO-Staff-Management/backend
 ```
 
-### Step 2: Install Dependencies
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-### Step 3: Configure Environment Variables
+### Step 3: Configure Backend Environment Variables
 
-Create a `.env` file in the backend directory.
+Create a `.env` file inside the backend directory.
 
-You can use `.env.example` as a reference.
+Use `.env.example` as a reference.
 
 ```env
 PORT=3000
@@ -116,27 +147,29 @@ NODE_ENV=development
 
 Replace the JWT secret with a securely generated secret of at least 32 characters.
 
-**Important:** Never commit your actual `.env` file or production secrets to GitHub.
+**Important:** Never commit actual environment files or production secrets to GitHub.
 
-### Step 4: Generate Prisma Client
+### Step 4: Initialize the Database
+
+Generate Prisma Client:
 
 ```bash
 npx prisma generate
 ```
 
-### Step 5: Apply Database Migrations
+Apply database migrations:
 
 ```bash
 npx prisma migrate deploy
 ```
 
-### Step 6: Seed Initial Data
+Seed initial data:
 
 ```bash
 npx prisma db seed
 ```
 
-### Step 7: Start the Development Server
+### Step 5: Start the Backend Server
 
 ```bash
 npm run dev
@@ -148,33 +181,94 @@ The backend server runs at:
 http://localhost:3000
 ```
 
-Health check endpoint:
+Health check:
 
 ```text
-GET /api/health
+http://localhost:3000/api/health
 ```
+
+### Step 6: Frontend Setup
+
+Open a separate terminal and navigate to the frontend directory:
+
+```bash
+cd NGO-Staff-Management/frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create a `.env` file:
+
+```env
+VITE_API_URL=http://localhost:3000/api
+```
+
+Start the frontend development server:
+
+```bash
+npm run dev
+```
+
+The frontend runs at:
+
+```text
+http://localhost:5173
+```
+
+Make sure the backend is running before using the application.
 
 ## 5. User Roles
 
-The application supports three roles:
+The application supports three user roles:
 
 | Role | Responsibilities |
 |---|---|
 | ADMIN | Administrative access and system management |
-| MANAGER | Staff shift and operational management |
+| MANAGER | Staff management and shift scheduling |
 | STAFF | View assigned shifts and manage personal attendance |
 
-Protected endpoints use JWT authentication and role-based authorization.
+The application implements role-based authorization on the backend and role-specific navigation and dashboards on the frontend.
 
 ## 6. Main Features
 
 ### Authentication and Authorization
 
-- Staff registration and login.
+- User registration and login API.
 - Password hashing using bcrypt.
 - JWT-based authentication.
 - Active account verification.
 - Role-based access control.
+- Protected frontend routes.
+- Persistent authentication using browser storage.
+
+### Dashboard
+
+**Admin and Manager:**
+- Total staff statistics.
+- Scheduled shifts.
+- Present staff statistics.
+- Organization-wide overtime information.
+- Recent attendance activity.
+- Upcoming shifts.
+
+**Staff:**
+- Personal shift statistics.
+- Today's attendance.
+- Personal overtime hours.
+- Total worked hours.
+- Personal attendance history.
+- Upcoming assigned shifts.
+
+### Staff Management
+
+- Retrieve staff members.
+- Search staff by name or email.
+- Filter active staff.
+- Display staff information and account status.
 
 ### Shift Management
 
@@ -192,6 +286,7 @@ Protected endpoints use JWT authentication and role-based authorization.
 - Attendance history.
 - Attendance records linked to shifts.
 - Prevent multiple active attendance records per staff member.
+- Filter attendance records by date.
 - Monthly attendance filtering.
 
 ### Overtime Calculation
@@ -208,17 +303,6 @@ Protected endpoints use JWT authentication and role-based authorization.
 - Export attendance records as CSV.
 - Filter reports by month and year.
 - Restrict staff exports to their own records.
-
-### Security
-
-- JWT authentication.
-- Password hashing.
-- Zod request validation.
-- Helmet security headers.
-- CSRF protection for write operations.
-- Idempotency protection against duplicate submissions.
-- Role-based authorization.
-- Database constraints and triggers for data integrity.
 
 ## 7. API Endpoints
 
@@ -241,6 +325,18 @@ http://localhost:3000/api
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/users/me` | Get current authenticated user |
+
+### Staff Management
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/staff` | Get staff members |
+
+### Dashboard
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/dashboard/summary` | Get role-specific dashboard summary |
 
 ### Shift Management
 
@@ -342,7 +438,9 @@ The application uses six Prisma models:
 
 The complete database structure is documented in:
 
-`docs/ngo_staff_management_er_diagram.png`
+```text
+docs/ngo_staff_management_er_diagram.png
+```
 
 ## 10. Database Migrations and Seed Data
 
@@ -352,13 +450,13 @@ Prisma migrations are maintained in:
 backend/prisma/migrations/
 ```
 
-To apply migrations:
+Apply migrations:
 
 ```bash
 npx prisma migrate deploy
 ```
 
-To seed the database:
+Seed the database:
 
 ```bash
 npx prisma db seed
@@ -368,9 +466,9 @@ The seed script creates development accounts, reusable shift templates, and a de
 
 ## 11. Testing
 
-The project uses Jest and TypeScript for automated validator unit testing.
+The backend uses Jest and TypeScript for automated validator unit testing.
 
-Run all tests:
+Run all tests from the backend directory:
 
 ```bash
 npm test
@@ -392,19 +490,18 @@ The current automated test suites focus on request validation. They do not repre
 
 A test execution screenshot is available in:
 
-`backend/screenshots/`
+```text
+backend/screenshots/
+```
 
 ## 12. Build and Type Checking
 
-Check TypeScript errors:
+### Backend
+
+Run from the backend directory:
 
 ```bash
 npm run typecheck
-```
-
-Create a production build:
-
-```bash
 npm run build
 ```
 
@@ -412,6 +509,20 @@ Start the production server:
 
 ```bash
 npm start
+```
+
+### Frontend
+
+Run from the frontend directory:
+
+```bash
+npm run build
+```
+
+Vite generates the production frontend files inside:
+
+```text
+frontend/dist/
 ```
 
 ## 13. Default Seed Accounts
@@ -430,10 +541,10 @@ The seed script creates the following development accounts:
 
 - Email and SMS attendance notifications.
 - Advanced attendance analytics.
-- Frontend dashboard for administrators and staff.
 - Automated monthly attendance reports.
-- More comprehensive API integration tests.
+- More comprehensive API integration and end-to-end tests.
 - Production deployment and monitoring.
+- Improved dashboard performance through code splitting.
 
 ## 15. Project Information
 
@@ -441,12 +552,14 @@ The seed script creates the following development accounts:
 |---|---|
 | Project | NGO Staff Shift & Attendance Management System |
 | Type | Software Development Internship Project |
-| Stage | Backend Foundation |
-| Architecture | REST API |
+| Stage | Full-Stack Application |
+| Architecture | React Frontend + Express REST API |
+| Frontend | React, TypeScript, Tailwind CSS |
+| Backend | Node.js, Express.js, TypeScript |
 | Database | SQLite |
 | ORM | Prisma |
-| Language | TypeScript |
-| Repository | GitHub |
+| Authentication | JWT |
+| Repository | [GitHub Repository](https://github.com/Parthrookie/NGO-Staff-Management) |
 
 ---
 
