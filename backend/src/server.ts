@@ -12,7 +12,8 @@ import csrfMiddleware from "./middleware/csrfMiddleware.js";
 import shiftRoutes from "./routes/shiftRoutes.js";
 import attendanceRoutes from "./routes/attendanceRoutes.js";
 import overtimeRoutes from "./routes/overtimeRoutes.js";
-
+import staffRoutes from "./routes/staffRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
 
 
 const app = express();
@@ -54,6 +55,10 @@ app.use("/api/shifts", shiftRoutes);
 app.use("/api/attendance", attendanceRoutes);
 
 app.use("/api/overtime", overtimeRoutes);
+
+app.use("/api/staff", staffRoutes);
+
+app.use("/api/dashboard", dashboardRoutes);
 
 // Health check route
 app.get("/api/health", (_req, res) => {
